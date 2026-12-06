@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% macro field(label) %}<label class="block text-sm font-medium text-gray-600 mb-1">{{ label }}</label>{% endmacro %}
+{% macro modal(name, title, action) %}
+<div x-show="modal==='{{ name }}'" x-cloak class="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" @click.self="modal=null">
+  <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
+    <div class="flex justify-between items-center mb-4"><h3 class="font-semibold text-lg">{{ title }}</h3>
+      <button @click="modal=null" class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button></div>
+    <p x-show="err" x-text="err" class="mb-3 text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2"></p>
+    <div class="space-y-3">{{ caller() }}</div>
+    <div class="flex justify-end gap-2 mt-5">
+      <button @click="modal=null" class="px-4 py-2 text-sm rounded-lg border border-gray-200">Cancel</button>
+      <button @click="{{ action }}" :disabled="busy"
+              class="px-4 py-2 text-sm rounded-lg bg-brand text-white font-medium hover:opacity-90 disabled:opacity-50">Save</button>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{% block content %}
+{% set card = "bg-white border border-gray-200 rounded-xl shadow-sm" %}
+{% set th = "px-6 py-3 text-xs font-medium uppercase tracking-wider text-gray-500 bg-gray-50 border-y border-gray-200" %}
+<div class="flex items-start justify-between mb-8">
+  <div><h1 class="text-3xl font-semibold">Dashboard</h1><p class="text-gray-500 mt-1.5">Overview of your inventory and activity</p></div>
+  <div class="flex gap-3">
+    <button @click="open('product')" class="px-4 py-2.5 rounded-lg bg-brand text-white text-sm font-medium shadow-sm hover:opacity-90">New Product</button>
+    <button @click="po={supplier_id:'',product_id:'',quantity:10,unit_cost:''};open('po')" class="px-4 py-2.5 rounded-lg bg-brand text-white text-sm font-medium shadow-sm hover:opacity-90">New Purchase Order</button>
+    <button @click="open('so')" class="px-4 py-2.5 rounded-lg bg-brand text-white text-sm font-medium shadow-sm hover:opacity-90">New Sales Order</button>
+  </div>
+</div>
+
+<div class="grid grid-cols-4 gap-6 mb-6">
+  {% for label, val, unit, icon, bg, fg in [
+    ('Total Products', kpi.products, 'products', 'box', 'bg-indigo-100', 'text-indigo-600'),
+    ('Total Stock Units', '{:,}'.format(kpi.units), 'units', 'package', 'bg-green-100', 'text-green-600'),
+    ('Open Purchase Orders', kpi.open_po, 'orders', 'file-text', 'bg-blue-100', 'text-blue-600'),
+    ('Open Sales Orders', kpi.open_so, 'orders', 'bar-chart-3', 'bg-fuchsia-100', 'text-fuchsia-600')] %}
+  <div class="{{ card }} p-6 flex items-center justify-between">
+    <div><p class="text-[15px] text-gray-700">{{ label }}</p>
+      <p class="text-4xl font-bold mt-2 tracking-tight">{{ val }}</p><p class="text-sm text-gray-400 mt-1">{{ unit }}</p></div>
+    <span class="w-[52px] h-[52px] rounded-lg {{ bg }} {{ fg }} grid place-items-center"><i data-lucide="{{ icon }}" class="w-6 h-6"></i></span>
+  </div>
+  {% endfor %}
+</div>
+
+<section id="alerts" class="{{ card }} mb-6 overflow-hidden">
+  <div class="px-6 py-5"><h2 class="text-xl font-semibold">Stock Alerts</h2><p class="text-gray-500 mt-1">Products that need restocking</p></div>
+  <table class="w-full text-[15px]">
+    <thead class="text-left"><tr>
+      <th class="{{ th }}">Product</th><th class="{{ th }}">SKU</th><th class="{{ th }}">Current Stock</th><th class="{{ th }}">Reorder Level</th><th class="{{ th }}">Supplier</th><th class="{{ th }} text-right">Action</th></tr></thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for p in low %}
+      <tr><td class="px-6 py-4 font-medium">{{ p.name }}</td><td class="px-6 text-gray-400">{{ p.sku }}</td>
+        <td class="px-6 text-red-600 font-semibold">{{ p.stock }}</td><td class="px-6 text-gray-500">{{ p.reorder }}</td>
+        <td class="px-6 {{ 'text-gray-400' if p.supplier == '—' else '' }}">{{ p.supplier }}</td>
+        <td class="px-6 text-right"><a href="#" @click.prevent='createPO({{ p|tojson }})' class="text-indigo-700 font-medium hover:underline">Create PO</a></td></tr>
+      {% else %}<tr><td colspan="6" class="px-6 py-6 text-center text-gray-400">All products are well stocked</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<div class="grid grid-cols-2 gap-6">
+  <section class="{{ card }} overflow-hidden">
+    <div class="px-6 py-5 flex items-center justify-between gap-3">
+      <h2 class="text-xl font-semibold">Recent Stock Movements</h2>
+      <div class="flex items-center gap-1.5">
+        <select x-model="mv.product_id" class="inp !w-32 !py-1 !text-xs"><option value="">Product…</option>
+          {% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select>
+        <input type="number" x-model.number="mv.quantity" class="inp !w-14 !py-1 !text-xs">
+        <button @click="move('IN')" class="px-2 py-1 text-xs font-semibold rounded-md bg-green-100 text-green-700">+ In</button>
+        <button @click="move('OUT')" class="px-2 py-1 text-xs font-semibold rounded-md bg-red-100 text-red-700">- Out</button>
+      </div>
+    </div>
+    <p x-show="err && !modal" x-text="err" class="px-6 pb-3 text-sm text-red-600"></p>
+    <table class="w-full text-[15px]">
+      <thead class="text-left"><tr><th class="{{ th }}">Date</th><th class="{{ th }}">Product</th><th class="{{ th }}">Type</th><th class="{{ th }}">Quantity</th></tr></thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for m in movements %}
+        {% set cls = {'IN':'bg-green-100 text-green-800','OUT':'bg-red-100 text-red-700','ADJUSTMENT':'bg-yellow-100 text-yellow-800'}[m.type] %}
+        <tr><td class="px-6 py-4 text-gray-500">{{ m.created_at.strftime('%b %d, %Y') }}</td><td class="px-6 font-medium">{{ m.product.name }}</td>
+          <td class="px-6"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {{ cls }}">{{ 'Adjustment' if m.type=='ADJUSTMENT' else m.type }}</span></td>
+          <td class="px-6 font-medium">{{ '%+d'|format(m.quantity) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="{{ card }} overflow-hidden">
+    <div class="px-6 py-5"><h2 class="text-xl font-semibold">Recent Purchase Orders</h2></div>
+    <div class="divide-y divide-gray-100 border-t border-gray-200">
+      {% for po in pos %}
+      <div class="flex items-start justify-between px-6 py-4">
+        <div><p class="font-medium">PO #{{ po.id }}</p><p class="text-sm text-gray-500 mt-1">{{ po.supplier.name }}</p><p class="text-sm text-gray-500 mt-1">{{ po.created_at.strftime('%b %d, %Y') }}</p></div>
+        <div class="text-right">
+          <p class="font-semibold">{{ po.total|inr }}</p>
+          {% if po.status == 'Received' %}<span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">Received</span>
+          {% else %}<span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">Ordered</span>
+          <a href="#" @click.prevent="send('/orders/purchase/{{ po.id }}/receive')" class="block mt-1 text-xs text-indigo-700 hover:underline">Mark received</a>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block modals %}
+{% call modal('product', 'New Product', "send('/products/', product)") %}
+  <div>{{ field('Name') }}<input class="inp" x-model="product.name"></div>
+  <div class="grid grid-cols-2 gap-3">
+    <div>{{ field('SKU') }}<input class="inp" x-model="product.sku"></div>
+    <div>{{ field('Price (₹)') }}<input type="number" step="0.01" class="inp" x-model="product.price"></div>
+    <div>{{ field('Category') }}<select class="inp" x-model="product.category_id"><option value="">—</option>{% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+    <div>{{ field('Supplier') }}<select class="inp" x-model="product.supplier_id"><option value="">—</option>{% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+    <div>{{ field('Initial stock') }}<input type="number" class="inp" x-model="product.stock"></div>
+    <div>{{ field('Reorder level') }}<input type="number" class="inp" x-model="product.reorder_level"></div>
+  </div>
+{% endcall %}
+{% call modal('po', 'New Purchase Order', "send('/orders/purchase', po)") %}
+  <div>{{ field('Supplier') }}<select class="inp" x-model="po.supplier_id"><option value="">Select…</option>{% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+  <div>{{ field('Product') }}<select class="inp" x-model="po.product_id"><option value="">Select…</option>{% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
+  <div class="grid grid-cols-2 gap-3">
+    <div>{{ field('Quantity') }}<input type="number" min="1" class="inp" x-model.number="po.quantity"></div>
+    <div>{{ field('Unit cost (₹, optional)') }}<input type="number" step="0.01" class="inp" x-model="po.unit_cost"></div>
+  </div>
+{% endcall %}
+{% call modal('so', 'New Sales Order', "send('/orders/sales', so)") %}
+  <div>{{ field('Customer') }}<select class="inp" x-model="so.customer_id"><option value="">Select…</option>{% for c in customers %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+  <div>{{ field('Product') }}<select class="inp" x-model="so.product_id"><option value="">Select…</option>{% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
+  <div>{{ field('Quantity') }}<input type="number" min="1" class="inp" x-model.number="so.quantity"></div>
+{% endcall %}
+{% endblock %}

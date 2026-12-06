@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+{% set card = "bg-white border border-gray-200 rounded-xl shadow-sm" %}
+<div class="flex items-start justify-between mb-8">
+  <div><h1 class="text-3xl font-semibold">Reports</h1><p class="text-gray-500 mt-1.5">Sales analytics for the last 30 days</p></div>
+  <a href="/reports/export.csv" class="px-4 py-2.5 rounded-lg bg-brand text-white text-sm font-medium shadow-sm hover:opacity-90">Export invoices (CSV)</a>
+</div>
+<div class="grid grid-cols-4 gap-6 mb-6">
+  {% for label, val, sub in [('Revenue', (kpi.revenue|inr), 'last 30 days'), ('Invoices', kpi.count, 'avg ' ~ (kpi.avg|inr)),
+     ('Outstanding', (kpi.outstanding|inr), 'unpaid invoices'), ('Inventory Value', (kpi.value|inr), 'at selling price')] %}
+  <div class="{{ card }} p-6"><p class="text-[15px] text-gray-700">{{ label }}</p><p class="text-3xl font-bold mt-2 tracking-tight">{{ val }}</p><p class="text-sm text-gray-400 mt-1">{{ sub }}</p></div>
+  {% endfor %}
+</div>
+<div class="grid grid-cols-3 gap-6 mb-6">
+  <section class="{{ card }} p-6 col-span-2"><h2 class="text-lg font-semibold mb-4">Daily revenue</h2><div class="h-64"><canvas id="daily"></canvas></div></section>
+  <section class="{{ card }} p-6"><h2 class="text-lg font-semibold mb-4">Revenue by category</h2><div class="h-64"><canvas id="cats"></canvas></div></section>
+</div>
+<div class="grid grid-cols-2 gap-6">
+  <section class="{{ card }} p-6"><h2 class="text-lg font-semibold mb-4">Top selling products</h2><div class="h-64"><canvas id="top"></canvas></div></section>
+  <section class="{{ card }} overflow-hidden">
+    <div class="px-6 py-5 flex justify-between items-center"><h2 class="text-lg font-semibold">Low-stock alerts</h2><a href="/#alerts" class="text-sm text-indigo-700 hover:underline">View all</a></div>
+    <div class="divide-y divide-gray-100 border-t border-gray-200">
+      {% for p in low %}<div class="px-6 py-3 flex justify-between text-[15px]"><span class="font-medium">{{ p.name }}</span>
+        <span><span class="text-red-600 font-semibold">{{ p.stock }}</span> <span class="text-gray-400">/ {{ p.reorder_level }} min</span></span></div>
+      {% else %}<p class="px-6 py-8 text-center text-gray-400">All products are well stocked</p>{% endfor %}
+    </div>
+  </section>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const B = '#5542F6', opt = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } };
+new Chart(document.getElementById('daily'), { type: 'line', data: { labels: {{ labels|tojson }}, datasets: [{ data: {{ values|tojson }}, borderColor: B, backgroundColor: 'rgba(85,66,246,.1)', fill: true, tension: .35, pointRadius: 0 }] },
+  options: { ...opt, scales: { y: { beginAtZero: true, ticks: { callback: v => '₹' + v } }, x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } } } } });
+new Chart(document.getElementById('cats'), { type: 'doughnut', data: { labels: {{ cats|map('first')|list|tojson }}, datasets: [{ data: {{ cats|map('last')|list|tojson }}, backgroundColor: [B, '#16a34a', '#2563eb', '#d946ef', '#f59e0b'] }] },
+  options: { ...opt, plugins: { legend: { display: true, position: 'bottom' } } } });
+new Chart(document.getElementById('top'), { type: 'bar', data: { labels: {{ top|map('first')|list|tojson }}, datasets: [{ data: {{ top|map('last')|list|tojson }}, backgroundColor: B, borderRadius: 4 }] },
+  options: { ...opt, indexAxis: 'y', scales: { x: { ticks: { callback: v => '₹' + v } } } } });
+</script>
+{% endblock %}

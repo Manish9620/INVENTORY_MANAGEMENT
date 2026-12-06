@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block content %}
+{% set card = "bg-white border border-gray-200 rounded-xl shadow-sm" %}
+{% set th = "px-6 py-3 text-xs font-medium uppercase tracking-wider text-gray-500 bg-gray-50 border-y border-gray-200" %}
+<script>
+function invoiceForm() {
+  return {
+    open: false, err: '', busy: false, customer_id: '', status: 'Unpaid', rate: {{ tax }},
+    products: {{ products|tojson }}, items: [{ product_id: '', quantity: 1 }],
+    price(i) { const p = this.products.find(x => x.id == i.product_id); return p ? p.price : 0; },
+    get subtotal() { return this.items.reduce((s, i) => s + this.price(i) * (i.quantity || 0), 0); },
+    money(n) { return '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); },
+    async save() {
+      this.busy = true; this.err = '';
+      const r = await fetch('/billing/invoices', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customer_id: this.customer_id, status: this.status, items: this.items }) });
+      if (r.status === 401) { location.href = '/login'; return; }
+      const d = await r.json();
+      if (!r.ok) { this.err = d.error; this.busy = false; return; }
+      location.href = '/billing/invoices/' + d.id;
+    },
+    async pay(id) { await fetch('/billing/invoices/' + id + '/pay', { method: 'POST' }); location.reload(); },
+  };
+}
+</script>
+<div x-data="invoiceForm()">
+  <div class="flex items-start justify-between mb-8">
+    <div><h1 class="text-3xl font-semibold">Billing</h1><p class="text-gray-500 mt-1.5">Create invoices and track payments</p></div>
+    <button @click="open=true" class="px-4 py-2.5 rounded-lg bg-brand text-white text-sm font-medium shadow-sm hover:opacity-90">New Invoice</button>
+  </div>
+  <div class="grid grid-cols-3 gap-6 mb-6">
+    {% for label, val, cls in [('Total Billed', billed, ''), ('Collected', paid, 'text-green-600'), ('Outstanding', unpaid, 'text-amber-600')] %}
+    <div class="{{ card }} p-6"><p class="text-[15px] text-gray-700">{{ label }}</p><p class="text-3xl font-bold mt-2 {{ cls }}">{{ val|inr }}</p></div>
+    {% endfor %}
+  </div>
+  <section class="{{ card }} overflow-hidden">
+    <table class="w-full text-[15px]">
+      <thead class="text-left"><tr><th class="{{ th }}">Invoice</th><th class="{{ th }}">Customer</th><th class="{{ th }}">Date</th><th class="{{ th }}">Total</th><th class="{{ th }}">Status</th><th class="{{ th }} text-right">Action</th></tr></thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for i in invoices %}
+        <tr><td class="px-6 py-4 font-medium"><a class="text-indigo-700 hover:underline" href="/billing/invoices/{{ i.id }}">{{ i.number }}</a></td>
+          <td class="px-6">{{ i.customer.name }}</td><td class="px-6 text-gray-500">{{ i.created_at.strftime('%b %d, %Y') }}</td>
+          <td class="px-6 font-medium">{{ i.total|inr }}</td>
+          <td class="px-6"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {{ 'bg-green-100 text-green-700' if i.status == 'Paid' else 'bg-yellow-100 text-yellow-800' }}">{{ i.status }}</span></td>
+          <td class="px-6 text-right">{% if i.status != 'Paid' %}<a href="#" @click.prevent="pay({{ i.id }})" class="text-indigo-700 font-medium hover:underline">Mark paid</a>{% else %}<span class="text-gray-300">—</span>{% endif %}</td></tr>
+        {% else %}<tr><td colspan="6" class="px-6 py-8 text-center text-gray-400">No invoices yet</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <div x-show="open" x-cloak class="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" @click.self="open=false">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-4"><h3 class="font-semibold text-lg">New Invoice</h3>
+        <button @click="open=false" class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button></div>
+      <p x-show="err" x-text="err" class="mb-3 text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2"></p>
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <div><label class="block text-sm font-medium text-gray-600 mb-1">Customer</label>
+          <select class="inp" x-model="customer_id"><option value="">Select…</option>{% for c in customers %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+        <div><label class="block text-sm font-medium text-gray-600 mb-1">Payment status</label>
+          <select class="inp" x-model="status"><option>Unpaid</option><option>Paid</option></select></div>
+      </div>
+      <template x-for="(it, n) in items" :key="n">
+        <div class="flex gap-2 mb-2">
+          <select class="inp flex-1" x-model="it.product_id"><option value="">Product…</option>
+            <template x-for="p in products" :key="p.id"><option :value="p.id" x-text="p.name + ' (' + p.stock + ' in stock)'"></option></template></select>
+          <input type="number" min="1" class="inp !w-20" x-model.number="it.quantity">
+          <span class="w-24 text-right text-sm self-center" x-text="money(price(it) * (it.quantity || 0))"></span>
+          <button @click="items.length > 1 && items.splice(n, 1)" class="text-gray-400 hover:text-red-600 px-1">&times;</button>
+        </div>
+      </template>
+      <button @click="items.push({product_id:'', quantity:1})" class="text-sm text-indigo-700 font-medium hover:underline">+ Add line</button>
+      <div class="mt-4 pt-4 border-t border-gray-100 text-sm space-y-1 text-right">
+        <p class="text-gray-500">Subtotal <span class="inline-block w-24" x-text="money(subtotal)"></span></p>
+        <p class="text-gray-500">GST ({{ '%g'|format(tax * 100) }}%) <span class="inline-block w-24" x-text="money(subtotal * rate)"></span></p>
+        <p class="font-semibold text-base">Total <span class="inline-block w-24" x-text="money(subtotal * (1 + rate))"></span></p>
+      </div>
+      <div class="flex justify-end gap-2 mt-5">
+        <button @click="open=false" class="px-4 py-2 text-sm rounded-lg border border-gray-200">Cancel</button>
+        <button @click="save()" :disabled="busy" class="px-4 py-2 text-sm rounded-lg bg-brand text-white font-medium hover:opacity-90 disabled:opacity-50">Create invoice</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

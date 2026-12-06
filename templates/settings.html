@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+{% set lbl = "block text-sm font-medium text-gray-600 mb-1" %}
+{% set card = "bg-white border border-gray-200 rounded-xl shadow-sm p-6 space-y-4" %}
+<div class="max-w-xl space-y-6">
+  <div><h1 class="text-3xl font-semibold">Settings</h1><p class="text-gray-500 mt-1.5">Company details, GST and your account</p></div>
+
+  <section x-data='crud({{ s|tojson }}, "/settings", false)' class="{{ card }}">
+    <h2 class="text-lg font-semibold">Company</h2>
+    <p x-show="err" x-text="err" class="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2"></p>
+    <p x-show="ok" class="text-sm text-green-700 bg-green-50 rounded-lg px-3 py-2">Saved. Reload the page to see the new company name in the sidebar.</p>
+    <div><label class="{{ lbl }}">Company name</label><input class="inp" x-model="form.business_name"></div>
+    <div><label class="{{ lbl }}">Address</label><textarea rows="2" class="inp" x-model="form.address"></textarea></div>
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="{{ lbl }}">Phone</label><input class="inp" x-model="form.phone"></div>
+      <div><label class="{{ lbl }}">GSTIN</label><input class="inp" x-model="form.gstin"></div>
+    </div>
+    <div><label class="{{ lbl }}">GST (%)</label><input type="number" step="0.1" min="0" max="100" class="inp" x-model="form.tax_percent"></div>
+    <button @click="save()" :disabled="busy" class="px-4 py-2.5 rounded-lg bg-brand text-white text-sm font-medium hover:opacity-90 disabled:opacity-50">Save company</button>
+  </section>
+
+  <section x-data='crud({"current": "", "new": ""}, "/account/password", false)' class="{{ card }}">
+    <h2 class="text-lg font-semibold">My account</h2>
+    <p class="text-sm text-gray-500">Signed in as <span class="font-medium text-slate-800">{{ current_user.user_id }}</span> ({{ current_user.name }}, {{ current_user.role }})</p>
+    <p x-show="err" x-text="err" class="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2"></p>
+    <p x-show="ok" class="text-sm text-green-700 bg-green-50 rounded-lg px-3 py-2">Password changed</p>
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="{{ lbl }}">Current password</label><input type="password" class="inp" x-model="form.current"></div>
+      <div><label class="{{ lbl }}">New password</label><input type="password" class="inp" x-model="form.new"></div>
+    </div>
+    <button @click="save()" :disabled="busy" class="px-4 py-2.5 rounded-lg bg-brand text-white text-sm font-medium hover:opacity-90 disabled:opacity-50">Change password</button>
+  </section>
+</div>
+{% endblock %}

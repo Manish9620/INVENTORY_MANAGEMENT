@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% macro cell(c) -%}
+{%- if c is mapping -%}
+  {%- if c.badge -%}<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {{ {'green':'bg-green-100 text-green-700','red':'bg-red-100 text-red-700','yellow':'bg-yellow-100 text-yellow-800','blue':'bg-blue-100 text-blue-700'}[c.color] }}">{{ c.badge }}</span>
+  {%- elif c.actions -%}{% for a in c.actions %}<a href="#" @click.prevent="act({{ a.url|tojson|forceescape }}, {{ a.get('method','POST')|tojson|forceescape }}, {{ a.get('confirm')|tojson|forceescape }})" class="ml-3 font-medium hover:underline {{ a.get('cls','text-indigo-700') }}">{{ a.label }}</a>{% endfor %}
+  {%- else -%}<span class="{{ c.get('cls','') }}">{{ c.text }}</span>{%- endif -%}
+{%- else -%}{{ c }}{%- endif -%}
+{%- endmacro %}
+{% block content %}
+{% set th = "px-6 py-3 text-xs font-medium uppercase tracking-wider text-gray-500 bg-gray-50 border-y border-gray-200" %}
+<div x-data='crud({{ (form.defaults if form else {})|tojson }}, {{ (form.url if form else "")|tojson }})'>
+  <div class="flex items-start justify-between mb-8">
+    <div><h1 class="text-3xl font-semibold">{{ page }}</h1><p class="text-gray-500 mt-1.5">{{ subtitle }}</p></div>
+    <div class="flex gap-3">
+      <input x-model="q" placeholder="Search…" class="inp !w-56">
+      {% if form %}<button @click="err='';open=true" class="px-4 py-2.5 rounded-lg bg-brand text-white text-sm font-medium shadow-sm hover:opacity-90">{{ form.button }}</button>{% endif %}
+    </div>
+  </div>
+  <p x-show="err && !open" x-text="err" class="mb-4 text-sm text-red-600 bg-red-50 rounded-lg px-4 py-3"></p>
+  <section class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+    <table class="w-full text-[15px]">
+      <thead class="text-left"><tr>{% for c in columns %}<th class="{{ th }}">{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for row in rows %}
+        <tr x-show="!q || $el.textContent.toLowerCase().includes(q.toLowerCase())">
+          {% for c in row %}<td class="px-6 py-4 {{ 'text-right' if c is mapping and c.actions }}">{{ cell(c) }}</td>{% endfor %}
+        </tr>
+        {% else %}<tr><td colspan="{{ columns|length }}" class="px-6 py-10 text-center text-gray-400">Nothing here yet</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% if form %}
+  <div x-show="open" x-cloak class="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" @click.self="open=false">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
+      <div class="flex justify-between items-center mb-4"><h3 class="font-semibold text-lg">{{ form.title }}</h3>
+        <button @click="open=false" class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button></div>
+      <p x-show="err && open" x-text="err" class="mb-3 text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2"></p>
+      <div class="space-y-3">
+        {% for f in form.fields %}
+        <div><label class="block text-sm font-medium text-gray-600 mb-1">{{ f.label }}</label>
+          {% if f.get('type') == 'select' %}
+          <select class="inp" x-model="form.{{ f.name }}">{% if not f.get('default') %}<option value="">Select…</option>{% endif %}
+            {% for v, l in f.options %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
+          {% else %}<input type="{{ f.get('type','text') }}" {% if f.get('step') %}step="{{ f.step }}"{% endif %} class="inp" x-model="form.{{ f.name }}" @keydown.enter="save()">{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <div class="flex justify-end gap-2 mt-5">
+        <button @click="open=false" class="px-4 py-2 text-sm rounded-lg border border-gray-200">Cancel</button>
+        <button @click="save()" :disabled="busy" class="px-4 py-2 text-sm rounded-lg bg-brand text-white font-medium hover:opacity-90 disabled:opacity-50">Save</button>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

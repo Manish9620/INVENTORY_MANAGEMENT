@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>{{ inv.number }}</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{font-family:Inter,system-ui,sans-serif}@media print{.noprint{display:none}}</style></head>
+<body class="bg-[#F8F9FA] p-8 text-slate-900">
+<div class="max-w-2xl mx-auto">
+  <div class="noprint flex justify-between mb-4 text-sm">
+    <a href="/billing" class="text-indigo-700 hover:underline">&larr; Back to billing</a>
+    <button onclick="window.print()" class="px-4 py-2 rounded-lg bg-[#5542F6] text-white font-medium">Print / Save as PDF</button>
+  </div>
+  <div class="bg-white border border-gray-200 rounded-xl shadow-sm p-10">
+    <div class="flex justify-between"><div><p class="text-2xl font-bold">{{ company.name }}</p><p class="text-sm text-gray-500">Tax Invoice</p>{% if company.address %}<p class="text-xs text-gray-500 mt-2 whitespace-pre-line">{{ company.address }}</p>{% endif %}{% if company.phone %}<p class="text-xs text-gray-500">{{ company.phone }}</p>{% endif %}{% if company.gstin %}<p class="text-xs text-gray-500">GSTIN: {{ company.gstin }}</p>{% endif %}</div>
+      <div class="text-right"><p class="text-xl font-semibold">{{ inv.number }}</p><p class="text-sm text-gray-500">{{ inv.created_at.strftime('%b %d, %Y') }}</p>
+        <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-semibold {{ 'bg-green-100 text-green-700' if inv.status == 'Paid' else 'bg-yellow-100 text-yellow-800' }}">{{ inv.status }}</span></div></div>
+    <p class="mt-8 text-xs uppercase tracking-wider text-gray-500">Bill to</p><p class="font-medium">{{ inv.customer.name }}</p>
+    <table class="w-full mt-6 text-sm">
+      <thead class="text-left text-xs uppercase text-gray-500 border-b border-gray-200"><tr><th class="py-2">Item</th><th>Qty</th><th class="text-right">Price</th><th class="text-right">Amount</th></tr></thead>
+      <tbody class="divide-y divide-gray-100">{% for it in inv.items %}
+        <tr><td class="py-3">{{ it.product.name }}</td><td>{{ it.quantity }}</td><td class="text-right">{{ it.unit_price|inr }}</td><td class="text-right">{{ it.total|inr }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <div class="mt-6 ml-auto w-56 text-sm space-y-1">
+      <p class="flex justify-between text-gray-500"><span>Subtotal</span><span>{{ inv.subtotal|inr }}</span></p>
+      <p class="flex justify-between text-gray-500"><span>GST ({{ '%g'|format(tax * 100) }}%)</span><span>{{ inv.tax|inr }}</span></p>
+      <p class="flex justify-between font-semibold text-base pt-2 border-t border-gray-200"><span>Total</span><span>{{ inv.total|inr }}</span></p>
+    </div>
+  </div>
+</div></body></html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>StockPilot · {{ page }}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={theme:{extend:{colors:{brand:'#5542F6',side:'#131722'},fontFamily:{sans:['Inter','ui-sans-serif','system-ui']}}}}</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.441.0"></script>
+  <style>[x-cloak]{display:none!important}
+  .inp{width:100%;border:1px solid #e5e7eb;border-radius:.5rem;padding:.5rem .75rem;font-size:.875rem;background:#fff}
+  .inp:focus{outline:2px solid #5542F6;outline-offset:-1px}</style>
+</head>
+<body class="bg-[#F8F9FA] font-sans text-slate-900" x-data="stockpilot()" @keydown.escape="modal=null">
+  {% set nav=[('Dashboard','home','/'),('Products','box','/products/'),('Categories','tag','/categories'),('Suppliers','users','/suppliers'),('Purchase Orders','file-text','/orders/purchase'),('Customers','user','/customers'),('Sales Orders','bar-chart-3','/orders/sales'),('Billing','receipt','/billing'),('Stock Movements','arrow-left-right','/stock/'),('Reports','file-bar-chart','/reports'),('Users','user-cog','/users'),('Settings','settings','/settings')] %}
+  <aside class="fixed inset-y-0 left-0 w-[264px] bg-side text-white">
+    <div class="h-16 px-4 flex items-center font-bold text-xl border-b border-white/10">StockPilot</div>
+    <nav class="p-1 mt-3 space-y-0.5 text-[15px]">
+      {% for label, icon, url in nav %}
+      <a href="{{ url }}"
+         class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg {{ 'bg-white/10 font-medium' if label == page else 'text-slate-200 hover:bg-white/5' }}">
+        <i data-lucide="{{ icon }}" class="w-5 h-5"></i>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <a href="/settings" title="Change company details" class="absolute bottom-0 inset-x-0 px-4 py-3 border-t border-white/10 hover:bg-white/5">
+      <p class="text-xs text-slate-400">Company</p><p class="text-sm font-medium truncate">{{ company.name }}</p></a>
+  </aside>
+  <div class="ml-[264px]">
+    <header class="h-16 bg-white border-b border-gray-200 pl-[68px] pr-8 flex items-center justify-between">
+      <h2 class="text-xl font-semibold">{{ page }}</h2>
+      <div class="flex items-center gap-8">
+        <a href="/#alerts" title="Low-stock alerts" class="relative text-gray-600"><i data-lucide="bell" class="w-5 h-5"></i>{% if low_count %}<span class="absolute -top-2 -right-2 min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] font-semibold grid place-items-center">{{ low_count }}</span>{% endif %}</a>
+        <div class="relative" x-data="{o:false}" @click.outside="o=false">
+          <button @click="o=!o" class="flex items-center gap-2 text-gray-600"><i data-lucide="languages" class="w-5 h-5"></i><span class="font-medium">EN</span><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
+          <div x-show="o" x-cloak class="absolute right-0 mt-2 w-40 bg-white border border-gray-200 rounded-lg shadow-lg py-1 text-sm z-40">
+            <a href="#" @click.prevent="o=false" class="block px-4 py-2 font-medium hover:bg-gray-50">English ✓</a>
+            <span class="block px-4 py-2 text-gray-400">Deutsch (soon)</span><span class="block px-4 py-2 text-gray-400">Español (soon)</span></div></div>
+        <div class="relative" x-data="{o:false}" @click.outside="o=false">
+          <button @click="o=!o" class="flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-full bg-brand text-white grid place-items-center text-sm font-semibold">{{ current_user.name[0]|upper if current_user else '?' }}</span>
+            <span class="text-[15px] font-medium text-gray-700">{{ current_user.name if current_user else '' }}</span><i data-lucide="chevron-down" class="w-4 h-4 text-gray-500"></i>
+          </button>
+          <div x-show="o" x-cloak class="absolute right-0 mt-2 w-44 bg-white border border-gray-200 rounded-lg shadow-lg py-1 text-sm z-40">
+            <p class="px-4 py-2 text-xs text-gray-400 border-b border-gray-100">ID: {{ current_user.user_id if current_user else '' }}</p><a href="/settings" class="block px-4 py-2 hover:bg-gray-50">Profile &amp; settings</a><a href="/logout" class="block px-4 py-2 text-red-600 hover:bg-gray-50">Sign out</a>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="px-8 py-8">{% block content %}{% endblock %}</main>
+  </div>
+  {% block modals %}{% endblock %}
+  <script>document.addEventListener('alpine:initialized',()=>lucide.createIcons());</script>
+</body>
+</html>
