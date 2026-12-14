@@ -7,9 +7,9 @@ Each member owns one track and works on their own branch. Never push directly to
 | Member | GitHub | Branch | Track & Owned Files |
 |---|---|---|---|
 | Member 1 | `@Manish9620` | `feat/database-and-auth` | **Database, App Core & Login** — `models.py`, `seed.py`, `app.py`, `routes/auth.py`, `templates/login.html`, `requirements.txt` |
-| Member 2 | `@github-username-2` | `feat/inventory-api` | **Products, Orders, Stock & Masters** — `routes/products.py`, `routes/orders.py`, `routes/stock.py`, `routes/pages.py` (categories, suppliers, customers, settings) |
-| Member 3 | `@github-username-3` | `feat/billing-and-reports` | **Billing & Sales Analytics** — `routes/billing.py`, `routes/reports.py`, `templates/billing.html`, `templates/invoice.html`, `templates/reports.html` |
-| Member 4 | `@github-username-4` | `feat/frontend-dashboard` | **Frontend Core, Dashboard & Docs** — `templates/base.html`, `templates/dashboard.html`, `templates/table.html`, `templates/settings.html`, `static/js/app.js`, `routes/dashboard.py`, `routes/ui.py`, `README.md` |
+| Member 2 | `@abburiyamini1507-create` | `feat/inventory-api` | **Products, Orders, Stock & Masters** — `routes/products.py`, `routes/orders.py`, `routes/stock.py`, `routes/pages.py` (categories, suppliers, customers, settings) |
+| Member 3 | `@mshahidafnan99-cmyk` | `feat/billing-and-reports` | **Billing & Sales Analytics** — `routes/billing.py`, `routes/reports.py`, `templates/billing.html`, `templates/invoice.html`, `templates/reports.html` |
+| Member 4 | `@Soumyans184-sudo` | `feat/frontend-dashboard` | **Frontend Core, Dashboard & Docs** — `templates/base.html`, `templates/dashboard.html`, `templates/table.html`, `templates/settings.html`, `static/js/app.js`, `routes/dashboard.py`, `routes/ui.py`, `README.md` |
 
 Need to change a file owned by someone else (for example a new column in `models.py`)? Ask the owner or mention them in your Pull Request.
 
